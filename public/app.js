@@ -73,3 +73,88 @@ loadMoreBtn.addEventListener('click', () => {
 });
 
 loadStudents(true);
+
+// ===== Fitur AI Tugas 13 (human-in-the-loop) =====
+const aiTextEl = document.getElementById('aiText');
+const aiKeyEl = document.getElementById('aiKey');
+const aiDraftBtn = document.getElementById('aiDraftBtn');
+const aiStatusEl = document.getElementById('aiStatus');
+const draftForm = document.getElementById('draftForm');
+
+function setAiStatus(message, isError) {
+  aiStatusEl.textContent = message;
+  aiStatusEl.className = isError ? 'error' : '';
+}
+
+aiDraftBtn.addEventListener('click', async () => {
+  const text = aiTextEl.value.trim();
+  if (!text) {
+    setAiStatus('Isi deskripsi student terlebih dahulu.', true);
+    return;
+  }
+
+  aiDraftBtn.disabled = true;
+  setAiStatus('Meminta draf ke AI...', false);
+
+  try {
+    const res = await fetch('/api/ai/parse-student', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': aiKeyEl.value,
+      },
+      body: JSON.stringify({ text }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Gagal membuat draf AI');
+    }
+
+    // Hanya mengisi form sebagai draf; TIDAK menyimpan ke database.
+    draftForm.elements.nim.value = json.data.nim || '';
+    draftForm.elements.nama.value = json.data.nama || '';
+    draftForm.elements.jurusan.value = json.data.jurusan || '';
+    draftForm.elements.angkatan.value = json.data.angkatan || '';
+    draftForm.elements.email.value = json.data.email || '';
+    draftForm.hidden = false;
+    aiDraftBtn.disabled = false;
+
+    const warningText = json.warnings && json.warnings.length
+      ? ` Catatan: ${json.warnings.join('; ')}.`
+      : '';
+    setAiStatus(`Draf siap. Periksa lalu klik "Simpan ke database".${warningText}`, false);
+  } catch (error) {
+    aiDraftBtn.disabled = false;
+    setAiStatus(`Gagal: ${error.message}`, true);
+  }
+});
+
+// Penyimpanan hanya terjadi setelah pengguna menekan tombol simpan.
+draftForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const payload = {
+    nim: draftForm.elements.nim.value.trim(),
+    nama: draftForm.elements.nama.value.trim(),
+    jurusan: draftForm.elements.jurusan.value.trim(),
+    angkatan: draftForm.elements.angkatan.value,
+    email: draftForm.elements.email.value.trim(),
+  };
+
+  try {
+    const res = await fetch('/api/students', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Gagal menyimpan student');
+    }
+    setAiStatus(`Draf tersimpan sebagai student ${json.data.nama}.`, false);
+    draftForm.hidden = true;
+    aiTextEl.value = '';
+    loadStudents(true);
+  } catch (error) {
+    setAiStatus(`Gagal menyimpan: ${error.message}`, true);
+  }
+});

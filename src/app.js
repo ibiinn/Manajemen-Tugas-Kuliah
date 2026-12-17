@@ -6,6 +6,7 @@ const cors = require('cors');
 const compression = require('compression');
 
 const studentRoutes = require('./modules/student/student.routes');
+const aiRoutes = require('./modules/ai/ai.routes');
 const prismaService = require('./config/prisma');
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d', ind
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 
 app.use('/api/students', studentRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.get('/api-info', (req, res) => {
   res.json({
@@ -30,6 +32,7 @@ app.get('/api-info', (req, res) => {
       'GET /api/students',
       'GET /api/students/stats',
       'GET /api/students/:id',
+      'POST /api/ai/parse-student',
       'POST /api/students',
       'PUT /api/students/:id',
       'DELETE /api/students/:id',

@@ -23,6 +23,37 @@
 
     <!-- Optimisasi: pagination / load more, bukan render semua data sekaligus -->
     <button id="loadMore" type="button">Muat lagi</button>
+
+    <section class="ai-section">
+      <h2>Tambah Student dengan AI (draf)</h2>
+      <p>Ketik deskripsi bebas, buat draf, lalu periksa dan simpan sendiri.</p>
+
+      <label for="aiText">Deskripsi student</label>
+      <textarea id="aiText" rows="3" placeholder="Contoh: Budi, NIM 103022300099, Informatika, angkatan 2024, email budi@kampus.ac.id"></textarea>
+
+      <label for="aiKey">Kunci akses API backend</label>
+      <input id="aiKey" type="password" placeholder="x-api-key" autocomplete="off">
+
+      <button id="aiDraftBtn" type="button">Buat draf dengan AI</button>
+      <p id="aiStatus" role="status"></p>
+
+      <!-- Human-in-the-loop: hasil AI hanya mengisi form, data baru disimpan
+           setelah pengguna menekan tombol "Simpan ke database". -->
+      <form id="draftForm" hidden>
+        <h3>Draf dari AI (periksa sebelum simpan)</h3>
+        <label for="draftNim">NIM</label>
+        <input id="draftNim" name="nim" type="text" maxlength="15" required>
+        <label for="draftNama">Nama</label>
+        <input id="draftNama" name="nama" type="text" maxlength="100" required>
+        <label for="draftJurusan">Jurusan</label>
+        <input id="draftJurusan" name="jurusan" type="text" maxlength="50" required>
+        <label for="draftAngkatan">Angkatan</label>
+        <input id="draftAngkatan" name="angkatan" type="number" required>
+        <label for="draftEmail">Email</label>
+        <input id="draftEmail" name="email" type="email" maxlength="100" required>
+        <button type="submit">Simpan ke database</button>
+      </form>
+    </section>
   </main>
   <script src="/app.js" defer></script>
 </body>
