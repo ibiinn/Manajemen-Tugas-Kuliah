@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manajemen Tugas Kuliah — Student API</title>
+  <meta name="description" content="Halaman utama Student API: daftar student dengan pencarian dan pagination.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Manajemen Tugas Kuliah</h1>
+    <p>Daftar student dari Student API. Gunakan pencarian untuk memfilter data.</p>
+
+    <!-- Optimisasi gambar: ukuran tetap (width/height) + loading="lazy" -->
+    <img src="/kampus.svg" alt="Ilustrasi kampus" width="640" height="200" loading="lazy" decoding="async">
+
+    <label for="search">Cari student (nama, NIM, email)</label>
+    <input id="search" type="search" placeholder="Ketik untuk mencari..." autocomplete="off">
+
+    <p id="status" role="status">Memuat data...</p>
+    <ul id="list"></ul>
+
+    <!-- Optimisasi: pagination / load more, bukan render semua data sekaligus -->
+    <button id="loadMore" type="button">Muat lagi</button>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>

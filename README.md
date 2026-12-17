@@ -76,9 +76,6 @@ tpwb/
 │       └── 20261125104949_init/migration.sql
 ├── postman/
 │   └── Student-API.postman_collection.json
-├── docs/
-│   ├── hasil-newman.txt
-│   └── screenshots/
 └── src/
     ├── app.js
     ├── config/prisma.js
@@ -305,58 +302,7 @@ Collection Postman berisi 13 request dengan assertion, dijalankan lewat Newman:
 npx newman run postman/Student-API.postman_collection.json
 ```
 
-Hasilnya 13 request, 25 assertion, dan 0 gagal. Output lengkap ada di
-[`docs/hasil-newman.txt`](docs/hasil-newman.txt).
-
-## Screenshot
-
-Semua gambar disimpan di folder `docs/screenshots/` dengan nama file di bawah
-ini. Pengujian endpoint dilakukan lewat halaman uji lokal yang memanggil server
-langsung, bukan lewat tampilan Postman.
-
-### Tahapan pengerjaan
-
-**1. PostgreSQL berjalan**
-
-![Container PostgreSQL aktif](docs/screenshots/01-postgres-berjalan.png)
-
-**2. Migrasi Prisma**
-
-![Output migrasi Prisma](docs/screenshots/02-migrasi-prisma.png)
-
-**3. Tabel students**
-
-![Isi tabel students](docs/screenshots/03-tabel-students.png)
-
-**4. GET semua data**
-
-![GET semua student](docs/screenshots/04-uji-get-all.png)
-
-**5. POST data baru**
-
-![POST student](docs/screenshots/05-uji-create.png)
-
-**6. PUT data**
-
-![PUT student](docs/screenshots/06-uji-update.png)
-
-**7. DELETE data**
-
-![DELETE student](docs/screenshots/07-uji-delete.png)
-
-**8. Statistik**
-
-![Statistik student](docs/screenshots/08-uji-stats.png)
-
-### Tampilan desktop dan mobile
-
-**Desktop**
-
-![Tampilan desktop](docs/screenshots/09-tampilan-desktop.png)
-
-**Mobile**
-
-![Tampilan mobile](docs/screenshots/10-tampilan-mobile.png)
+Hasilnya 13 request, 25 assertion, dan 0 gagal.
 
 ## Catatan kalau ada error
 
@@ -381,3 +327,140 @@ langsung, bukan lewat tampilan Postman.
   statistik.
 - Seed yang tadinya memakai `INSERT` sekarang memakai `upsert` di
   `prisma/seed.js`.
+
+---
+
+# Tugas 12 — Testing + Optimisasi Performa
+
+**Nama proyek:** Student API (Manajemen Tugas Kuliah)
+
+**Deskripsi:** Lanjutan Student API (Express + PostgreSQL + Prisma). Pekan ini
+ditambah unit testing dengan Jest untuk fungsi JavaScript murni, halaman utama
+statis untuk audit Lighthouse, dan optimisasi performa.
+
+## 1. Fungsi murni yang dipilih & kontraknya
+
+Semua fungsi ada di `src/modules/student/student.utils.js` (tanpa database,
+jadi mudah dites). Controller dan service memakai fungsi yang sama.
+
+| Fungsi | Seharusnya | Tidak seharusnya |
+|---|---|---|
+| `validateCreatePayload(body)` | `[]` jika nim, nama, jurusan, angkatan, email lengkap & valid | Menerima body kosong/bukan object, field hilang, email tanpa `@`, angkatan di luar 1900–2100 |
+| `validateUpdatePayload(body)` | `[]` jika minimal 1 field terdaftar diubah dan nilainya valid | Menerima body kosong, string kosong, email/angkatan tidak valid |
+| `buildWhere({jurusan, angkatan, search})` | Membuat `where` Prisma sesuai filter | Memasukkan filter kosong / angkatan bukan bilangan bulat |
+| `toStudentResponse(student)` | Mengubah `createdAt` menjadi `created_at` | Mengubah field lain, atau error untuk `null` |
+| `parsePagination({page, limit})` | page ≥ 1, limit 1–100 (default 10), hitung `skip` | Memakai limit raksasa / page negatif mentah ke database |
+| `debounce(fn, wait)` | Menjalankan `fn` setelah jeda `wait` ms sejak panggilan terakhir | Menjalankan `fn` di setiap ketikan |
+
+## 2. Unit test dengan Jest (pola Arrange-Act-Assert)
+
+File test: `src/modules/student/student.utils.test.js`
+
+- Minimal 3 test case per fungsi: kasus normal (happy path) + kasus tepi /
+  input tidak valid (edge case).
+- Total: 19 test, semua lulus (hijau).
+
+```bash
+npm test
+```
+
+Hasil run: `Test Suites: 1 passed, Tests: 19 passed, 19 total`.
+Screenshot hasil run dilampirkan terpisah di laporan.
+
+## 3. Audit performa Lighthouse (Chrome DevTools)
+
+Halaman utama: `GET /` → `public/index.html` (daftar student + pencarian).
+Perintah yang dipakai:
+
+```bash
+npx lighthouse http://localhost:3000/ --preset=desktop
+```
+
+| Versi | Performance | SEO | Best Practices |
+|---|---|---|---|
+| Sebelum optimisasi | 100 | 91 | 96 |
+| Sesudah optimisasi | 100 | 100 | 96 |
+
+Screenshot skor sebelum dan sesudah dilampirkan terpisah di laporan.
+
+Rekomendasi teratas Lighthouse yang relevan untuk proyek ini:
+
+1. Gunakan cache untuk file statis (jangan unduh ulang setiap kunjungan).
+2. Kompres aset (gzip/brotli) untuk HTML/CSS/JS/JSON.
+3. Jaga ukuran DOM tetap kecil — jangan render semua data sekaligus.
+
+## 4. Optimisasi yang diterapkan (lebih dari 2)
+
+1. **Debouncing pencarian** (`public/app.js`, jeda 300 ms): pencarian tidak
+   diproses di setiap ketikan, hanya setelah pengguna berhenti mengetik.
+   Ini mengurangi request dan pekerjaan render yang tidak perlu.
+2. **Pagination / load more** (`GET /api/students?page=1&limit=5`, tombol
+   "Muat lagi" di halaman utama): hanya 5 data yang dimuat & dirender per
+   halaman, bukan semua baris sekaligus. Di server, data diambil dengan
+   `skip`/`take` dan `count` dijalankan paralel. Tanpa ini, daftar panjang
+   membuat DOM besar dan halaman lambat dibuka.
+3. **Optimisasi gambar** (`public/index.html`): gambar memakai
+   `width` + `height` (tidak ada lompatan layout saat gambar dimuat) dan
+   `loading="lazy"` (gambar di bawah lipatan tidak dimuat dulu).
+4. **Compression + cache statis** (`src/app.js`): paket `compression`
+   mengompres respons, dan file di `public/` diberi cache 1 hari
+   (`maxAge: '1d'`), sehingga kunjungan berikutnya tidak mengunduh ulang
+   HTML/CSS/JS/SVG yang sama.
+5. **Index database** (`prisma/schema.prisma`): `@@index` pada `jurusan`,
+   `angkatan`, dan `nama` supaya query filter tidak memindai semua baris.
+
+## 5. Perbandingan sebelum vs sesudah
+
+Skor performa 100 di kedua versi karena halaman utama kecil dan dimuat dari
+localhost — skor saja tidak cukup untuk melihat manfaat optimisasi. Manfaat
+optimisasi terlihat pada skala data besar:
+
+- Tanpa pagination, 1000 student dirender sekaligus (DOM besar, lambat).
+  Dengan pagination, hanya 5 baris per halaman yang dirender.
+- Tanpa debounce, setiap ketikan memicu pemrosesan/request. Dengan debounce,
+  hanya jeda 300 ms terakhir yang diproses.
+- Tanpa compression/cache, file statis diunduh penuh setiap kunjungan.
+  Dengan compression + cache, ukuran transfer lebih kecil dan file yang
+  sama tidak diunduh ulang.
+- Skor SEO naik 91 → 100 setelah ditambah meta description.
+
+## 6. Screenshot Tugas 12
+
+Screenshot (hasil unit test, skor Lighthouse sebelum/sesudah, tampilan desktop
+dan mobile) dilampirkan terpisah di laporan, tidak disimpan di repository.
+
+## 7. Cara menjalankan Tugas 12
+
+```bash
+npm install
+npm test          # unit test, harus hijau
+npm start         # server di http://localhost:3000 (halaman utama di /)
+```
+
+Catatan: `npm start` butuh database untuk endpoint `/api/students`. Jika
+database mati, halaman utama tetap tampil dengan data contoh, dan unit test
+tetap bisa dijalankan karena tidak memakai database.
+
+Endpoint pagination baru (opsional, perilaku lama tetap sama):
+
+```
+GET /api/students?page=1&limit=5&search=ahmad
+→ { success, total, page, limit, totalPages, data }
+```
+
+## 8. Hasil uji dengan database asli (setelah Docker dijalankan)
+
+- PostgreSQL Docker `tpwb-postgres` dijalankan, migrasi index dibuat dengan
+  `npx prisma migrate dev --name add_indexes`, lalu `npm run db:seed`
+  (5 student).
+- Semua endpoint diuji langsung dengan curl: GET semua, GET pagination
+  (`?page=1&limit=2` → `totalPages: 3`), filter jurusan + search, stats,
+  GET by id, POST valid, POST tidak valid (400), POST NIM ganda (409),
+  PUT, DELETE, dan GET id tidak ada (404). Semua hasil sesuai harapan.
+- Newman: 13 request, 25 assertion, 0 gagal. Koleksi Postman diperbarui:
+  health check sekarang ke `GET /api-info` karena `GET /` sudah menjadi
+  halaman utama HTML.
+- Header respons terverifikasi: `Content-Encoding: gzip` dan
+  `Cache-Control: public, max-age=86400` untuk file statis.
+- Jest diuji ulang: 19 passed. Lighthouse diuji ulang dengan database asli:
+  Performance 100, SEO 100, Best Practices 96.

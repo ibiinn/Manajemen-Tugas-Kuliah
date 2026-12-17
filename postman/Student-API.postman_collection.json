@@ -26,9 +26,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/",
-          "host": ["{{baseUrl}}"],
-          "path": [""]
+          "raw": "{{baseUrl}}/api-info",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api-info"
+          ]
         }
       }
     },
@@ -56,8 +60,13 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ]
         }
       }
     },
@@ -86,9 +95,19 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students?jurusan=informatika",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"],
-          "query": [{ "key": "jurusan", "value": "informatika" }]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ],
+          "query": [
+            {
+              "key": "jurusan",
+              "value": "informatika"
+            }
+          ]
         }
       }
     },
@@ -118,11 +137,22 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students?angkatan=2022&search=eka",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"],
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ],
           "query": [
-            { "key": "angkatan", "value": "2022" },
-            { "key": "search", "value": "eka" }
+            {
+              "key": "angkatan",
+              "value": "2022"
+            },
+            {
+              "key": "search",
+              "value": "eka"
+            }
           ]
         }
       }
@@ -151,8 +181,14 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students/stats",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "stats"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "stats"
+          ]
         }
       }
     },
@@ -179,8 +215,14 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students/2",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "2"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "2"
+          ]
         }
       }
     },
@@ -205,8 +247,14 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students/999",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "999"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "999"
+          ]
         }
       }
     },
@@ -242,16 +290,30 @@
       ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nim\": \"{{nimBaru}}\",\n  \"nama\": \"Rina Maharani\",\n  \"jurusan\": \"Sistem Informasi\",\n  \"angkatan\": 2024,\n  \"email\": \"{{nimBaru}}@student.telkomuniversity.ac.id\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": {
           "raw": "{{baseUrl}}/api/students",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ]
         }
       }
     },
@@ -273,16 +335,30 @@
       ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nim\": \"{{nimBaru}}\",\n  \"nama\": \"Duplikat\",\n  \"jurusan\": \"Informatika\",\n  \"angkatan\": 2023,\n  \"email\": \"duplikat@student.telkomuniversity.ac.id\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": {
           "raw": "{{baseUrl}}/api/students",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ]
         }
       }
     },
@@ -304,16 +380,30 @@
       ],
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nim\": \"103022300099\",\n  \"nama\": \"Tanpa Jurusan\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": {
           "raw": "{{baseUrl}}/api/students",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students"
+          ]
         }
       }
     },
@@ -337,16 +427,31 @@
       ],
       "request": {
         "method": "PUT",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"jurusan\": \"Informatika\",\n  \"angkatan\": 2024\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": {
           "raw": "{{baseUrl}}/api/students/{{studentId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "{{studentId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "{{studentId}}"
+          ]
         }
       }
     },
@@ -371,8 +476,14 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students/{{studentId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "{{studentId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "{{studentId}}"
+          ]
         }
       }
     },
@@ -394,13 +505,22 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/students/{{studentId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "students", "{{studentId}}"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "students",
+            "{{studentId}}"
+          ]
         }
       }
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
   ]
 }

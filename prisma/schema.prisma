@@ -18,5 +18,10 @@ model Student {
   email     String   @db.VarChar(100)
   createdAt DateTime @default(now()) @map("created_at")
 
+  // Optimisasi query filter: index untuk kolom yang sering difilter.
+  @@index([jurusan])
+  @@index([angkatan])
+  @@index([nama])
+
   @@map("students")
 }

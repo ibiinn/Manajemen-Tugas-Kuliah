@@ -1,0 +1,6 @@
+body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; padding: 0 1rem; line-height: 1.5; }
+img { max-width: 100%; height: auto; border-radius: 8px; }
+label { display: block; margin-top: 1rem; }
+input { width: 100%; padding: .5rem; margin: .5rem 0; box-sizing: border-box; }
+button { padding: .5rem 1rem; cursor: pointer; }
+li { margin: .25rem 0; }

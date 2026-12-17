@@ -1,7 +1,9 @@
 require('dotenv').config();
 
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 
 const studentRoutes = require('./modules/student/student.routes');
 const prismaService = require('./config/prisma');
@@ -10,11 +12,18 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
+// Optimisasi performa: kompres respons (gzip/brotli) untuk HTML/CSS/JS/JSON.
+app.use(compression({ threshold: 0 }));
 app.use(express.json());
+
+// Halaman utama statis (untuk audit Lighthouse Tugas 12) +
+// cache 1 hari untuk file statis supaya tidak diunduh ulang setiap kunjungan.
+app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1d', index: false }));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 
 app.use('/api/students', studentRoutes);
 
-app.get('/', (req, res) => {
+app.get('/api-info', (req, res) => {
   res.json({
     message: 'Student API berjalan. Coba GET /api/students',
     endpoints: [

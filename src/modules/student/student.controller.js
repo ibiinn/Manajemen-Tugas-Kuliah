@@ -1,79 +1,9 @@
 const studentService = require('./student.service');
-
-const REQUIRED_FIELDS = ['nim', 'nama', 'jurusan', 'angkatan', 'email'];
-const ALLOWED_FIELDS = REQUIRED_FIELDS;
-
-function isNonEmptyString(value) {
-  return typeof value === 'string' && value.trim() !== '';
-}
-
-function isValidAngkatan(value) {
-  const angkatan = Number(value);
-  return Number.isInteger(angkatan) && angkatan >= 1900 && angkatan <= 2100;
-}
-
-function isValidEmail(value) {
-  return isNonEmptyString(value) && value.includes('@');
-}
-
-function validateCreatePayload(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return ['Body request harus berupa object JSON'];
-  }
-
-  const errors = [];
-  const missing = REQUIRED_FIELDS.filter(
-    (field) => body[field] === undefined || body[field] === null || body[field] === ''
-  );
-
-  if (missing.length > 0) {
-    errors.push(`Field wajib belum diisi: ${missing.join(', ')}`);
-  }
-
-  if (!missing.includes('nim') && !isNonEmptyString(body.nim)) {
-    errors.push('nim harus berupa string yang tidak kosong');
-  }
-
-  if (!missing.includes('angkatan') && !isValidAngkatan(body.angkatan)) {
-    errors.push('angkatan harus berupa angka tahun yang valid (contoh: 2023)');
-  }
-
-  if (!missing.includes('email') && !isValidEmail(body.email)) {
-    errors.push('email tidak valid');
-  }
-
-  return errors;
-}
-
-function validateUpdatePayload(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return ['Body request harus berupa object JSON'];
-  }
-
-  const providedFields = ALLOWED_FIELDS.filter((field) => body[field] !== undefined);
-
-  if (providedFields.length === 0) {
-    return [`Tidak ada field yang diubah. Field yang tersedia: ${ALLOWED_FIELDS.join(', ')}`];
-  }
-
-  const errors = [];
-
-  for (const field of ['nim', 'nama', 'jurusan', 'email']) {
-    if (body[field] !== undefined && !isNonEmptyString(body[field])) {
-      errors.push(`${field} harus berupa string yang tidak kosong`);
-    }
-  }
-
-  if (body.email !== undefined && !isValidEmail(body.email)) {
-    errors.push('email tidak valid');
-  }
-
-  if (body.angkatan !== undefined && !isValidAngkatan(body.angkatan)) {
-    errors.push('angkatan harus berupa angka tahun yang valid (contoh: 2023)');
-  }
-
-  return errors;
-}
+const {
+  validateCreatePayload,
+  validateUpdatePayload,
+  parsePagination,
+} = require('./student.utils');
 
 function isUniqueConstraintError(error) {
   return error.code === 'P2002';
@@ -81,6 +11,24 @@ function isUniqueConstraintError(error) {
 
 async function getStudents(req, res) {
   try {
+    // Optimisasi: pagination (default tetap seperti lama: semua data).
+    // Aktif hanya jika query page/limit dikirim, mis. ?page=1&limit=5
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+
+    if (hasPagination) {
+      const pagination = parsePagination(req.query);
+      const { data, total } = await studentService.getStudentsPaginated(req.query, pagination);
+      return res.status(200).json({
+        success: true,
+        message: 'Berhasil mengambil data student',
+        total,
+        page: pagination.page,
+        limit: pagination.limit,
+        totalPages: Math.ceil(total / pagination.limit),
+        data,
+      });
+    }
+
     const students = await studentService.getAllStudents(req.query);
 
     return res.status(200).json({

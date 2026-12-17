@@ -1,35 +1,5 @@
 const prisma = require('../../config/prisma');
-
-// createdAt dari Prisma diubah jadi created_at supaya bentuk response tetap sama.
-function toStudentResponse(student) {
-  if (!student) return null;
-
-  const { createdAt, ...rest } = student;
-  return { ...rest, created_at: createdAt };
-}
-
-function buildWhere({ jurusan, angkatan, search } = {}) {
-  const where = {};
-
-  if (jurusan) {
-    where.jurusan = { contains: jurusan, mode: 'insensitive' };
-  }
-
-  const angkatanNumber = Number(angkatan);
-  if (angkatan !== undefined && angkatan !== '' && Number.isInteger(angkatanNumber)) {
-    where.angkatan = angkatanNumber;
-  }
-
-  if (search) {
-    where.OR = [
-      { nama: { contains: search, mode: 'insensitive' } },
-      { nim: { contains: search, mode: 'insensitive' } },
-      { email: { contains: search, mode: 'insensitive' } },
-    ];
-  }
-
-  return where;
-}
+const { toStudentResponse, buildWhere } = require('./student.utils');
 
 async function getAllStudents(filters) {
   const students = await prisma.student.findMany({
@@ -38,6 +8,17 @@ async function getAllStudents(filters) {
   });
 
   return students.map(toStudentResponse);
+}
+
+// Optimisasi: ambil hanya 1 halaman data, bukan semua baris sekaligus.
+// Dijalankan paralel dengan count supaya total halaman tetap akurat.
+async function getStudentsPaginated(filters, { skip, take }) {
+  const where = buildWhere(filters);
+  const [students, total] = await Promise.all([
+    prisma.student.findMany({ where, orderBy: { id: 'asc' }, skip, take }),
+    prisma.student.count({ where }),
+  ]);
+  return { data: students.map(toStudentResponse), total };
 }
 
 async function getStudentById(id) {
@@ -125,6 +106,7 @@ async function getStudentStats() {
 
 module.exports = {
   getAllStudents,
+  getStudentsPaginated,
   getStudentById,
   createStudent,
   updateStudent,
