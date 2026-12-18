@@ -1,7 +1,8 @@
 const { buildPrompt, normalizeStudentDraft } = require('./ai.utils');
 
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.1-8b-instant';
+const GROQ_URL = process.env.GROQ_API_URL || 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 15000;
 
 class AiServiceError extends Error {
   constructor(message, statusCode = 502) {
@@ -28,7 +29,7 @@ async function parseStudentWithAi(text) {
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || DEFAULT_MODEL,
+        model: DEFAULT_MODEL,
         temperature: 0,
         response_format: { type: 'json_object' },
         messages: [
@@ -36,7 +37,7 @@ async function parseStudentWithAi(text) {
           { role: 'user', content: buildPrompt(text) },
         ],
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
     });
   } catch (error) {
     if (error && error.name === 'TimeoutError') {

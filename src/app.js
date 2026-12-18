@@ -12,7 +12,26 @@ const prismaService = require('./config/prisma');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+// CORS: di production isi CORS_ORIGIN dengan URL frontend (pisahkan koma jika
+// lebih dari satu). Kalau kosong (pengembangan lokal), semua origin diizinkan.
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const corsOptions = corsOrigins.length > 0
+  ? {
+      origin(origin, callback) {
+        // Request tanpa Origin (curl, health check) tetap diizinkan.
+        if (!origin || corsOrigins.includes(origin)) return callback(null, true);
+        return callback(null, false);
+      },
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'x-api-key'],
+    }
+  : {};
+
+app.use(cors(corsOptions));
 // Optimisasi performa: kompres respons (gzip/brotli) untuk HTML/CSS/JS/JSON.
 app.use(compression({ threshold: 0 }));
 app.use(express.json());

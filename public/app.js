@@ -2,6 +2,10 @@
 // 1) Debounce pencarian: tidak memproses setiap ketikan, menunggu 300 ms.
 // 2) Pagination / load more: hanya render 5 data per halaman.
 
+// API_BASE diisi lewat public/config.js (dibuat dari env API_BASE_URL saat
+// build frontend statis). Kalau kosong, request memakai origin yang sama.
+const API_BASE = (window.__API_BASE__ || '').replace(/\/+$/, '');
+
 const PAGE_SIZE = 5;
 let page = 1;
 let totalPages = Infinity;
@@ -31,7 +35,7 @@ async function loadStudents(reset) {
   if (search) params.set('search', search);
 
   try {
-    const res = await fetch(`/api/students?${params}`);
+    const res = await fetch(`${API_BASE}/api/students?${params}`);
     const json = await res.json();
     if (!res.ok || !json.success) throw new Error(json.message || 'Gagal memuat data');
 
@@ -97,7 +101,7 @@ aiDraftBtn.addEventListener('click', async () => {
   setAiStatus('Meminta draf ke AI...', false);
 
   try {
-    const res = await fetch('/api/ai/parse-student', {
+    const res = await fetch(`${API_BASE}/api/ai/parse-student`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -141,7 +145,7 @@ draftForm.addEventListener('submit', async (event) => {
   };
 
   try {
-    const res = await fetch('/api/students', {
+    const res = await fetch(`${API_BASE}/api/students`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

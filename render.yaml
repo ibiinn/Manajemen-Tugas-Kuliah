@@ -1,0 +1,48 @@
+# Blueprint Render untuk Tugas 14: backend Express, frontend statis, dan
+# PostgreSQL terkelola. Rahasia (sync: false) diisi lewat dashboard Render.
+services:
+  - type: web
+    name: ibiinn-student-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install && npx prisma generate
+    startCommand: npx prisma migrate deploy && npm start
+    initialDeployHook: npm run db:seed
+    healthCheckPath: /api-info
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ibiinn-student-db
+          property: connectionString
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_API_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: AI_TIMEOUT_MS
+        value: "15000"
+      - key: APP_API_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://ibiinn-student-web.onrender.com
+
+  - type: web
+    name: ibiinn-student-web
+    runtime: static
+    buildCommand: node scripts/build-frontend.js
+    staticPublishPath: ./dist
+    envVars:
+      - key: API_BASE_URL
+        value: https://ibiinn-student-api.onrender.com
+
+databases:
+  - name: ibiinn-student-db
+    databaseName: db_student
+    user: student_user
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
