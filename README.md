@@ -591,3 +591,139 @@ Saya memilih kunci akses terpisah (`APP_API_KEY`, dikirim lewat header
 tetap hanya di backend. Selain itu, memisahkan hasil model ke dua lapis
 (prompt ketat + `normalizeStudentDraft`) membuat aplikasi tetap aman walau
 model gagal mematuhi format atau terkena prompt injection.
+
+---
+
+# Tugas 14 — Deployment Aplikasi Web Full-Stack
+
+Aplikasi yang sama (Express + Prisma + PostgreSQL + fitur AI Groq) di-deploy
+ke **Railway Free** (tanpa kartu kredit, kredit $5/bulan, layanan tidur saat
+idle). Frontend statis dipisah dari backend supaya komunikasi lintas origin
+dan konfigurasi CORS bisa dibuktikan.
+
+## 1. URL production
+
+| Bagian | URL |
+| --- | --- |
+| Frontend (Railway Website, static) | https://frontend-production-56fb1133.up.railway.app |
+| Backend (Railway Web Service) | https://backend-production-1ec43f5c.up.railway.app |
+| Health check backend | https://backend-production-1ec43f5c.up.railway.app/api-info |
+| Database | Railway Postgres (service `Postgres`, internal `postgres.railway.internal:5432`) |
+
+Catatan: layanan gratis Railway tidur setelah beberapa menit tanpa traffic.
+Request pertama setelah tidur bisa memakan waktu 30–60 detik untuk bangun.
+
+## 2. Audit konfigurasi (hard-coded → environment variable)
+
+| Nilai | Sebelum | Sesudah |
+| --- | --- | --- |
+| Port server | `process.env.PORT \|\| 3000` (sudah env) | `PORT` diisi otomatis oleh Railway |
+| Connection string DB | `env("DATABASE_URL")` di Prisma (sudah env) | `DATABASE_URL` referensi `${{Postgres.DATABASE_URL}}` di Railway |
+| API key Groq | `process.env.GROQ_API_KEY` (sudah env) | `GROQ_API_KEY` diisi di Variables Railway |
+| Kunci akses AI | `process.env.APP_API_KEY` (sudah env) | `APP_API_KEY` diisi di Variables Railway |
+| Model AI | fallback `llama-3.1-8b-instant` | `GROQ_MODEL` (default `openai/gpt-oss-20b`) |
+| URL provider AI | hard-coded `https://api.groq.com/...` | `GROQ_API_URL` |
+| Timeout AI | hard-coded `15000` | `AI_TIMEOUT_MS` |
+| CORS | `app.use(cors())` (semua origin) | `CORS_ORIGIN` whitelist origin frontend |
+| Base URL API frontend | fetch relatif `/api/...` | `API_BASE_URL` saat build → `window.__API_BASE__` |
+
+Contoh perubahan CORS di `src/app.js`:
+
+```js
+// Sebelum
+app.use(cors());
+
+// Sesudah
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',').map((origin) => origin.trim()).filter(Boolean);
+
+const corsOptions = corsOrigins.length > 0
+  ? {
+      origin(origin, callback) {
+        if (!origin || corsOrigins.includes(origin)) return callback(null, true);
+        return callback(null, false);
+      },
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'x-api-key'],
+    }
+  : {};
+
+app.use(cors(corsOptions));
+```
+
+Contoh perubahan konfigurasi AI di `src/modules/ai/ai.service.js`:
+
+```js
+// Sebelum
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = 'llama-3.1-8b-instant';
+// ...
+signal: AbortSignal.timeout(15000),
+
+// Sesudah
+const GROQ_URL = process.env.GROQ_API_URL || 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 15000;
+// ...
+signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+```
+
+Risiko bila nilai sensitif tertinggal di kode dan di-push ke repo publik:
+
+- `GROQ_API_KEY` bisa dicuri dan dipakai orang lain (kuota/biaya habis).
+- `APP_API_KEY` yang tertulis di kode membuka endpoint AI untuk siapa saja.
+- `DATABASE_URL` membocorkan host, user, password, dan nama database.
+- `CORS_ORIGIN` yang terlalu terbuka (`*`) membuat situs lain bisa memanggil API
+  dari browser pengguna.
+
+`.env` tetap di `.gitignore`; repo hanya berisi `.env.example` tanpa nilai asli.
+
+## 3. Database production dan migrasi
+
+- Database production: **Railway Postgres** (managed, satu service `Postgres`
+  di project yang sama dengan backend).
+- Lokal: `npx prisma migrate dev --name ...` membuat file migrasi baru dan
+  menerapkannya ke PostgreSQL Docker (`tpwb-postgres`, port 5433).
+- Production: `npx prisma migrate deploy` dijalankan otomatis lewat start
+  command `npm start` (`prisma migrate deploy && node src/app.js`). Perintah ini
+  hanya menerapkan migrasi yang sudah ada di `prisma/migrations`, tidak membuat
+  migrasi baru dan tidak memakai shadow database.
+- Seed production dijalankan sekali (`npm run db:seed`) lewat koneksi sementara
+  TCP proxy Railway, lalu proxy dihapus lagi.
+
+## 4. CORS
+
+- Backend mengizinkan origin `https://frontend-production-56fb1133.up.railway.app`
+  lewat env `CORS_ORIGIN`.
+- Frontend statis memanggil backend lewat `API_BASE_URL` yang ditulis ke
+  `dist/config.js` saat build (`window.__API_BASE__`).
+- Preflight `OPTIONS /api/ai/parse-student` mengembalikan `204` dengan
+  `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods`, dan
+  `Access-Control-Allow-Headers: Content-Type,x-api-key`.
+- Origin lain tidak mendapat header `Access-Control-Allow-Origin`.
+
+## 5. Kendala deploy yang ditemui
+
+1. **Render meminta kartu kredit** saat signup/deploy → pindah ke Railway Free.
+2. **Trial Railway kedaluwarsa** dan workspace belum punya plan aktif →
+   downgrade ke Free lewat halaman Plans.
+3. **Limit resource Free penuh** karena proyek lama `dazzling-joy` masih ada →
+   proyek lama dihapus (dengan izin pemilik akun).
+4. **`railway up --website` dari folder `dist`** awalnya mengunggah root repo
+   (karena deteksi git root) sehingga terbentuk service dinamis, bukan Website
+   statis → `dist` disalin ke folder sementara di luar repo lalu di-deploy
+   dengan `railway up --website`; hasilnya Website statis (Railpack mendeteksi
+   Staticfile/Caddy).
+
+## 6. Cara deploy ulang
+
+```bash
+# Backend
+railway up --service backend --ci
+
+# Frontend statis (build dengan URL backend production)
+API_BASE_URL=https://backend-production-1ec43f5c.up.railway.app npm run build
+rm -rf /tmp/tugas14-frontend && cp -R dist /tmp/tugas14-frontend
+cd /tmp/tugas14-frontend
+railway up --website --project <PROJECT_ID> --environment production --service frontend --ci
+```
