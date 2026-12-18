@@ -8,7 +8,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node src/app.js",
+    "start": "prisma migrate deploy && node src/app.js",
+    "start:local": "node src/app.js",
     "start:prod": "prisma migrate deploy && node src/app.js",
     "build": "node scripts/build-frontend.js",
     "build:frontend": "node scripts/build-frontend.js",
