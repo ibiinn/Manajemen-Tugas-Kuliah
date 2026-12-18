@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/app.js",
     "start:prod": "prisma migrate deploy && node src/app.js",
+    "build": "node scripts/build-frontend.js",
     "build:frontend": "node scripts/build-frontend.js",
     "dev": "node --watch src/app.js",
     "db:migrate": "prisma migrate dev",
